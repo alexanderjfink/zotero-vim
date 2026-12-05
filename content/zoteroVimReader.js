@@ -4509,6 +4509,27 @@ Object.assign(ZoteroVim, {
    * any non-space character that follows whitespace — the sentence start
    * itself always counts as the first word start.
    */
+  /** Whether the text item begins a new word rather than continuing one. */
+  _readerItemsStartNewWord(prev, item) {
+    if (!prev || !item) return false;
+    if (item.wordBreakBefore != null) return true;
+    try {
+      if (this._pdfTextHasGap(prev.rect, item.rect)) return true;
+    } catch (_) {}
+    const p = prev.node?.data || '';
+    const q = item.node?.data || '';
+    if (/\s$/.test(p) || /^\s/.test(q)) return false; // the char loop sees the space
+    if (item.pageIdx !== prev.pageIdx) return true;
+    if (item.line && prev.line && item.line !== prev.line) return true;
+    if (item.colIdx !== prev.colIdx) return true;
+    const pr = prev.rect, ir = item.rect;
+    if (pr && ir) {
+      if (ir.top > pr.bottom - 1) return true;
+      if (ir.left - pr.right > Math.max(1, (pr.height || 10) * 0.15)) return true;
+    }
+    return false;
+  },
+
   _findWordStartsInSentence(pdfWin, coarseBadge, nextStart, state = null) {
     const doc = pdfWin.document;
     const keys = this._readingOrderKeys(doc, state);
@@ -4576,6 +4597,12 @@ Object.assign(ZoteroVim, {
     for (let i = startIdx; i <= endIdx; i++) {
       const node = nodes[i];
       const elRect = node.parentElement?.getBoundingClientRect?.();
+      // The text layout drops whitespace-only spans and records the break on
+      // the following item instead. Without this, PDF text layers that put
+      // spaces in their own spans look like one long word.
+      if (i > startIdx && this._readerItemsStartNewWord(keys.items[i - 1], keys.items[i])) {
+        prevWasSpace = true;
+      }
       // With a known next sentence start, that offset is the range bound;
       // don't cut the sentence short just because it wraps past the fold.
       if (!nextStart && elRect && elRect.top > viewBottom + 40) break;

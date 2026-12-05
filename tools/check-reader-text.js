@@ -227,6 +227,29 @@ check('fine hints use the live span node even when the layout cache is stale', (
   assert.equal(words.every(word => word.textNode === live), true);
 });
 
+check('fine hints split words when whitespace lives in its own text span', () => {
+  const saved = z._readingOrderKeys;
+  const mk = (data, left) => {
+    const node = text(data);
+    const span = { firstChild: node, textContent: data,
+      getBoundingClientRect: () => ({ left, top: 0, right: left + data.length * 7, bottom: 10, width: data.length * 7, height: 10 }) };
+    node.parentElement = span;
+    return { node, span, rect: span.getBoundingClientRect(), pageIdx: 0, colIdx: 0, line: 'l', wordBreakBefore: left ? 0 : null };
+  };
+  const a = mk('Hello', 0), b = mk('world', 40), c = mk('again', 80);
+  z._readingOrderKeys = () => ({ items: [a, b, c], columns: [] });
+  const pdfWin = { innerHeight: 800, document: {
+    getElementById: () => ({ clientHeight: 800, getBoundingClientRect: () => ({ top: 0 }) }),
+    querySelector: () => null, body: {},
+  } };
+  const words = z._findWordStartsInSentence(pdfWin,
+    { textNode: a.node, offset: 0, order: 0 }, { textNode: c.node, offset: 0 }, {});
+  z._readingOrderKeys = saved;
+  assert.equal(words.length, 2);
+  assert.equal(words[0].textNode, a.node);
+  assert.equal(words[1].textNode, b.node);
+});
+
 check('character find falls back to the caret text node outside the visible-line index', () => {
   const originalVisibleLines = z._cursorVisibleLines;
   z._cursorVisibleLines = () => ({ lines: [] });
