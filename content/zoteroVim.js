@@ -2681,6 +2681,10 @@ var ZoteroVim = {
               || keyStr === 'delete' || keyStr === 'enter')) return true;
       return false;
     }
+    // Visual/Cursor start-position hints own the keyboard: a hint letter must
+    // not also reach Zotero's KeyboardManager (which can re-render the text
+    // layer and drop the word-level stage).
+    if (state.hintMode) return true;
     // The marks explorer overlay consumes every key.
     if (state.marksExplorerOpen) return true;
     // The TOC fuzzy picker owns the keyboard while open.

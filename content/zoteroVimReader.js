@@ -4424,6 +4424,8 @@ Object.assign(ZoteroVim, {
   _activateHint(state, pdfWin, badge) {
     if (!badge) return;
     if (state.hintStage === 'coarse') {
+      try { zvLogFile('[ZoteroVim] hint coarse: label=' + badge.label
+        + ' starts=' + (state.hintStarts || []).length); } catch (_) {}
       this._showFineHints(state, pdfWin, badge);
       return;
     }
@@ -4476,6 +4478,9 @@ Object.assign(ZoteroVim, {
     }
 
     const words = this._findWordStartsInSentence(pdfWin, coarseBadge, next, state);
+    try { zvLogFile('[ZoteroVim] hint fine: label=' + coarseBadge.label
+      + ' words=' + words.length + ' next=' + !!next
+      + ' stage=' + state.hintStage); } catch (_) {}
     if (!words.length) {
       this._clearVisualHints(state, pdfWin);
       return;
@@ -4519,8 +4524,12 @@ Object.assign(ZoteroVim, {
       startIdx = keys.items.findIndex(it => it.span === coarseBadge.textNode.parentElement);
     }
     if (startIdx < 0) {
+      try { zvLogFile('[ZoteroVim] hint words: startIdx=-1 items=' + keys.items.length
+        + ' nodes=' + nodes.length + ' nodeConnected=' + !!coarseBadge.textNode?.isConnected); } catch (_) {}
       return [{ textNode: coarseBadge.textNode, offset: coarseBadge.offset }];
     }
+    try { zvLogFile('[ZoteroVim] hint words: startIdx=' + startIdx + ' items=' + keys.items.length
+      + ' nodes=' + nodes.length); } catch (_) {}
 
     // Column of the sentence start, for stopping open-ended ranges at the
     // column boundary.
