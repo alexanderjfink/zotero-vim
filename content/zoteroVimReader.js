@@ -4507,8 +4507,17 @@ Object.assign(ZoteroVim, {
   _findWordStartsInSentence(pdfWin, coarseBadge, nextStart, state = null) {
     const doc = pdfWin.document;
     const keys = this._readingOrderKeys(doc, state);
-    const nodes = keys.items.map(it => it.node);
-    const startIdx = this._cursorNodeIndex(nodes, coarseBadge.textNode);
+    // Use the same live text node as _findSentenceStarts (it.span.firstChild).
+    // The cached `it.node` can be a stale node after PDF.js re-renders a text
+    // layer while the span element survives; mixing the two made the coarse
+    // badge's node miss the list and silently dropped the word-level stage.
+    const nodes = keys.items.map(it => it.span?.firstChild || it.node).filter(Boolean);
+    let startIdx = this._cursorNodeIndex(nodes, coarseBadge.textNode);
+    if (startIdx < 0 && coarseBadge.textNode?.parentElement) {
+      // The text node may have been replaced while its span element survived;
+      // the span still identifies the sentence start.
+      startIdx = keys.items.findIndex(it => it.span === coarseBadge.textNode.parentElement);
+    }
     if (startIdx < 0) {
       return [{ textNode: coarseBadge.textNode, offset: coarseBadge.offset }];
     }

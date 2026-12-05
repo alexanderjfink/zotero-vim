@@ -203,6 +203,30 @@ check('Cursor find takes priority while start-position hints are still open', ()
     'hint labels must be lowercase');
 });
 
+check('fine hints use the live span node even when the layout cache is stale', () => {
+  const saved = z._readingOrderKeys;
+  const live = text('One sentence. Two words here.');
+  const span = {
+    firstChild: live, textContent: live.data,
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 200, bottom: 10, width: 200, height: 10 }),
+  };
+  live.parentElement = span;
+  const stale = text('stale cached node');
+  z._readingOrderKeys = () => ({ items: [{ span, node: stale }], columns: [] });
+  const pdfWin = {
+    innerHeight: 800,
+    document: {
+      getElementById: () => ({ clientHeight: 800, getBoundingClientRect: () => ({ top: 0 }) }),
+      querySelector: () => null,
+      body: {},
+    },
+  };
+  const words = z._findWordStartsInSentence(pdfWin, { textNode: live, offset: 0 }, null, {});
+  z._readingOrderKeys = saved;
+  assert.equal(words.length, 5);
+  assert.equal(words.every(word => word.textNode === live), true);
+});
+
 check('character find falls back to the caret text node outside the visible-line index', () => {
   const originalVisibleLines = z._cursorVisibleLines;
   z._cursorVisibleLines = () => ({ lines: [] });
