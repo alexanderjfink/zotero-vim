@@ -4056,7 +4056,7 @@ Object.assign(ZoteroVim, {
       const b = this._createHintBadge(
         pdfWin.document, labels[i], starts[i].textNode, starts[i].offset
       );
-      if (b) badges.push(b);
+      if (b) { b.order = starts[i].order; badges.push(b); }
     }
     if (!badges.length) {
       this._placeCursorAtFirstText(state, pdfWin);
@@ -4252,12 +4252,12 @@ Object.assign(ZoteroVim, {
       const isNewBlock = !prevRect || rect.top > prevRect.bottom + lineH * 0.5;
       if (isNewBlock) {
         const off = text.search(/\S/);
-        if (off >= 0) results.push({ textNode, offset: off });
+        if (off >= 0) results.push({ textNode, offset: off, order: items.indexOf(it) });
       } else {
         // Rule 2: previous span ended a sentence
         if (/[.!?]['")\]]*\s*$/.test(prevText)) {
           const off = text.search(/\S/);
-          if (off >= 0) results.push({ textNode, offset: off });
+          if (off >= 0) results.push({ textNode, offset: off, order: items.indexOf(it) });
         }
 
         // Rule 3: sentence starts inside this span (any non-space after
@@ -4266,7 +4266,7 @@ Object.assign(ZoteroVim, {
         let m;
         while ((m = pat.exec(text)) !== null) {
           const off = m.index + m[0].length - m[1].length;
-          results.push({ textNode, offset: off });
+          results.push({ textNode, offset: off, order: items.indexOf(it) });
         }
       }
 
@@ -4523,9 +4523,16 @@ Object.assign(ZoteroVim, {
       // the span still identifies the sentence start.
       startIdx = keys.items.findIndex(it => it.span === coarseBadge.textNode.parentElement);
     }
+    if (startIdx < 0 && Number.isInteger(coarseBadge.order)
+        && nodes[coarseBadge.order]) {
+      // The text layer was re-rendered between stages; the reading-order
+      // index still identifies the sentence start.
+      startIdx = coarseBadge.order;
+    }
     if (startIdx < 0) {
       try { zvLogFile('[ZoteroVim] hint words: startIdx=-1 items=' + keys.items.length
-        + ' nodes=' + nodes.length + ' nodeConnected=' + !!coarseBadge.textNode?.isConnected); } catch (_) {}
+        + ' nodes=' + nodes.length + ' order=' + coarseBadge.order
+        + ' nodeConnected=' + !!coarseBadge.textNode?.isConnected); } catch (_) {}
       return [{ textNode: coarseBadge.textNode, offset: coarseBadge.offset }];
     }
     try { zvLogFile('[ZoteroVim] hint words: startIdx=' + startIdx + ' items=' + keys.items.length
