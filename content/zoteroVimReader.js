@@ -4576,7 +4576,9 @@ Object.assign(ZoteroVim, {
     for (let i = startIdx; i <= endIdx; i++) {
       const node = nodes[i];
       const elRect = node.parentElement?.getBoundingClientRect?.();
-      if (elRect && elRect.top > viewBottom + 40) break;
+      // With a known next sentence start, that offset is the range bound;
+      // don't cut the sentence short just because it wraps past the fold.
+      if (!nextStart && elRect && elRect.top > viewBottom + 40) break;
 
       // Open-ended range (no next sentence start in the viewport): stop
       // when leaving the sentence's column — unless the text genuinely
@@ -4607,6 +4609,14 @@ Object.assign(ZoteroVim, {
       }
       if (to > from) lastSpanText = node.data;
     }
+    try { zvLogFile('[ZoteroVim] hint words span: start=' + startIdx
+      + ' end=' + endIdx + ' startOff=' + coarseBadge.offset
+      + ' endOff=' + endOffset + ' startLen=' + (nodes[startIdx]?.length || 0)
+      + ' nextSame=' + (nextStart ? nodes.indexOf(nextStart.textNode) === startIdx : '-')
+      + ' nextIdx=' + (nextStart ? nodes.indexOf(nextStart.textNode) : '-')
+      + ' viewBottom=' + Math.round(viewBottom)
+      + ' firstTop=' + Math.round(nodes[startIdx]?.parentElement?.getBoundingClientRect?.().top ?? -1)
+      + ' result=' + results.length); } catch (_) {}
     return results;
   },
 
