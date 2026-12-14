@@ -267,6 +267,7 @@ var ZoteroVim = {
     'main: q':    'mainClosePDF',         // <space>q   — close active PDF tab
     'main: p':    'openSettings',         // <space>p   — settings overlay
     'main: /':    'mainFocusSearch',      // <space>/   — focus Zotero search bar
+    'main:f':     'mainLibraryHints',     // f         — jump to a visible library row
     'main: ?':    'showShortcutHelp',     // <space>?   — all plugin shortcuts
     'main::':     'openCommandPalette',   // :         — searchable command palette
     'main:/':     'mainSearch',           // /         — search the focused library pane
@@ -644,6 +645,7 @@ var ZoteroVim = {
     mainClosePDF: 'Close PDF tab',
     mainFocusSearch: 'Focus search bar',
     mainSearch: 'Search focused pane',
+    mainLibraryHints: 'Jump to a visible library row',
     mainFocusLeft: 'Focus left pane',
     mainFocusRight: 'Focus right pane',
     mainFocusItems: 'Focus item list',

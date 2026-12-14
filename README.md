@@ -252,11 +252,12 @@ small blue tag **only when one exists**, and a type/note badge. Then:
 The scope/type buttons above the results can also be clicked. The tab picker
 has no item scopes or types.
 
-The **tab picker** (`<space>bj`) uses the same interface for the currently
-open tabs, plus **hint letters**: each tab shows a letter label, and typing
-its letter(s) selects that tab directly (single- or double-letter hints
-depending on the number of tabs). `y`/`yy` copying is not available in the
-tab picker.
+The **tab picker** (`<space>bj`) starts in **hint mode**: each visible tab
+shows a letter label, and typing its complete label selects that tab. Press
+`/` to search tab titles, `Esc` to return to hints or close, `Ctrl+d`/`Ctrl+u`
+to move by half a page, and `gg`/`G` for the first/last tab. Labels are
+single- or double-letter depending on the number of tabs, and `g`/`G` are
+reserved. `y`/`yy` copying is not available in the tab picker.
 
 #### Notes layout overlay
 
@@ -610,6 +611,7 @@ whatever has focus:
 | `<space>p` | Open the keyboard-driven Vim Mode settings overlay |
 | `<space>/` | Focus Zotero's search bar |
 | `<space>?` | Searchable shortcut reference (reader: `<space>/`) |
+| `f` | Label visible collections/items; type a hint to jump to that row |
 | `/` | Filter collections / search items in the focused library pane |
 | `<space>wh` | Focus the collection tree (left pane) |
 | `<space>wl` | Focus the detail pane (right pane) |

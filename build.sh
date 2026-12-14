@@ -31,6 +31,7 @@ if command -v node >/dev/null 2>&1; then
   node tools/check-i18n.js
   node tools/check-bindings.js
   node tools/check-library-search.js
+  node tools/check-library-hints.js
   node tools/check-fuzzy-picker.js
   node tools/check-reader-outline-picker.js
   node tools/check-reader-focus.js

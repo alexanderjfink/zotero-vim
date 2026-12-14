@@ -34,7 +34,7 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
         }
         foreach ($check in @(
             'tools/check-sync.js', 'tools/check-bindings.js',
-            'tools/check-library-search.js', 'tools/check-fuzzy-picker.js',
+            'tools/check-library-search.js', 'tools/check-library-hints.js', 'tools/check-fuzzy-picker.js',
             'tools/check-reader-outline-picker.js', 'tools/check-reader-focus.js',
             'tools/check-reader-history.js', 'tools/check-reader-jumplist.js',
             'tools/check-plugin-manifest.js',

@@ -1275,6 +1275,7 @@ const ZV_I18N_ACTION_LABELS = {
   mainClosePDF:              "主窗口：关闭活动 PDF 标签页（<space>q）",
   mainFocusSearch:           "主窗口：聚焦搜索栏（<space>/）",
   mainSearch:                "文献库：按焦点筛选分类／搜索条目（/）",
+  mainLibraryHints:          "文献库：按提示跳转到可见分类或条目（f）",
   mainNavDown:               "主窗口：向下导航（j）",
   mainNavUp:                 "主窗口：向上导航（k）",
   mainNavFirst:              "主窗口：跳到第一个条目（gg）",

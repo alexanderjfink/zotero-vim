@@ -286,15 +286,20 @@ async function main() {
     key(tabs, 'Y', { ctrlKey: true, shiftKey: true });
     assert.equal(copies.length, 0);
     assert.equal(tabs.state.pickerOpen, true);
-    const hintIndex = plugin._pickerIndexFromHint('y', 30);
-    assert.ok(hintIndex >= 0);
-    key(tabs, 'y');
-    assert.deepEqual(tabs.selected, [hintIndex + 1]);
+    const label = tabs.state._tabPicker.hints[0]?.label;
+    assert.ok(label?.length >= 1);
+    for (const ch of label) key(tabs, ch);
+    assert.deepEqual(tabs.selected, [1], 'a full hint label selects its tab');
     const search = await fixture('tabs');
+    assert.equal(search.input.readOnly, true, 'tab picker starts in hint mode');
+    key(search, '/');
+    assert.equal(search.input.readOnly, false, '/ enters tab-title search');
     search.input.value = 'study';
     search.input.emit('input');
     assert.equal(key(search, 'y').prevented, undefined);
     assert.equal(search.input.value, 'studyy');
+    key(search, 'Escape');
+    assert.equal(search.input.readOnly, true, 'Escape returns to hint mode');
     key(search, 'Escape');
     for (const action of ['Enter', 'o']) {
       const f = await fixture();

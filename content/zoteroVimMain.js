@@ -118,6 +118,10 @@ Object.assign(ZoteroVim, {
 
     const readerScanHandler = () => {
       this._syncShortcutHelp?.(mainWinState);
+      const hints = mainWinState._mainLibraryHints;
+      if (hints && !this._mainLibraryHintsCurrent(win, hints)) {
+        this._clearMainLibraryHints(mainWinState);
+      }
       this._syncWorksetMarkers?.(win, mainWinState);
       this._rescanSelectedReader(win);
       this._syncMainContextNoteListener(win, mainWinState);
@@ -149,6 +153,7 @@ Object.assign(ZoteroVim, {
     mainWinState.cleanup = () => {
       this._closeShortcutHelp?.(mainWinState, false);
       this._cancelLibrarySearch?.(mainWinState);
+      this._clearMainLibraryHints?.(mainWinState);
       mainWinState._libraryWorkset?.clear();
       this._clearWorksetMarkers?.(mainWinState);
       win.clearInterval(readerScanTimer);
@@ -189,6 +194,7 @@ Object.assign(ZoteroVim, {
     // typing passes through untouched; only Ctrl+h/l and Enter/Escape are
     // consumed by the plugin (see zoteroVimSearch.js).
     if (this._onLibrarySearchKeyDown?.(e, win, winState)) return;
+    if (winState._mainLibraryHints && this._onMainLibraryHintKeyDown(e, win, winState)) return;
 
     // In standalone note tabs, route keys to note-vim first.
     // This prevents main item-list handlers from stealing hjkl/backspace.
@@ -309,6 +315,14 @@ Object.assign(ZoteroVim, {
     // when a restored reader tab holds <browser> focus.
     if (!winState.keyBuffer && directAction === 'mainToggleWorkset') {
       if (this._mainDetectFocusedPanel(win, winState, { strict: true }) !== 'items') return;
+      if (e.repeat) { e.preventDefault(); e.stopPropagation(); return; }
+    }
+
+    // Hint jumps only make sense from a focused library pane.  Do not steal
+    // `f` from the main window body, search fields or the item detail pane.
+    if (!winState.keyBuffer && directAction === 'mainLibraryHints') {
+      if (e.isComposing || e.keyCode === 229
+          || !this._mainDetectFocusedPanel(win, winState, { strict: true })) return;
       if (e.repeat) { e.preventDefault(); e.stopPropagation(); return; }
     }
 
@@ -518,6 +532,7 @@ Object.assign(ZoteroVim, {
       case 'mainNextTab':          this._mainCycleTab(win, +1);                        break;
       case 'mainFocusSearch':      this._mainFocusSearch(win);                         break;
       case 'mainSearch':           this._mainOpenSearch(win, winState, libraryPanel);  break;
+      case 'mainLibraryHints':     this._showMainLibraryHints(win, winState);          break;
       case 'mainNavDown':          this._mainNavigate(win, winState, +1, count);       break;
       case 'mainNavUp':            this._mainNavigate(win, winState, -1, count);       break;
       case 'mainTreeToggle':       this._mainTreeToggle(win, winState);                break;
@@ -4664,17 +4679,18 @@ Object.assign(ZoteroVim, {
     input.type = 'text';
     const form = choices?.form;
     const isItemPicker = scope === 'all' || scope === 'collection';
+    const isTabPicker = scope === 'tabs';
     const zh = this._isZhLocale();
-    input.placeholder = choices ? choices.placeholder : scope === 'tabs'
-      ? 'Pick tab by hint or search tab title...'
-      : scope === 'collections' ? 'Search collections...'
-      : 'Search items...';
+    input.placeholder = choices ? choices.placeholder
+      : scope === 'collections' ? (zh ? '搜索分类…' : 'Search collections...')
+      : isTabPicker ? '' : (zh ? '搜索条目…' : 'Search items...');
     input.style.cssText =
       'width:100%;box-sizing:border-box;background:var(--zv-theme-control, #313244);color:var(--zv-theme-text, #cdd6f4);' +
       'border:none;outline:none;border-radius:4px;padding:6px 10px;font:13px/1 monospace;';
 
     const results = h('div');
     results.style.cssText = 'overflow-y:auto;flex:1;max-height:55vh;';
+    if (isTabPicker) results.style.position = 'relative';
     const loadingMsg = h('div');
     loadingMsg.style.cssText = 'padding:12px;color:var(--zv-theme-muted, #6c7086)';
     loadingMsg.textContent = 'Loading…';
@@ -4683,9 +4699,9 @@ Object.assign(ZoteroVim, {
     const hintBar = h('div');
     hintBar.style.cssText =
       'padding:4px 12px;font-size:11px;color:var(--zv-theme-muted, #6c7086);border-top:1px solid var(--zv-theme-control, #313244);flex-shrink:0;';
-    hintBar.textContent = choices ? choices.hint : scope === 'tabs'
-      ? 'Type hint letter (empty query) or search title  ·  Ctrl+j/k navigate  ·  Enter select  ·  Esc close'
-      : scope === 'collections' ? 'Ctrl+j/k navigate  ·  Enter select collection  ·  Esc close'
+    hintBar.textContent = choices ? choices.hint
+      : scope === 'collections' ? (zh ? 'Ctrl+j/k 导航 · Enter 选择分类 · Esc 关闭'
+        : 'Ctrl+j/k navigate · Enter select collection · Esc close')
       : zh ? 'Ctrl+j/k 导航 · Enter 选择 · Ctrl+o 打开 · Ctrl+y 复制引文 · ' +
         '再按 Ctrl+y 复制引用键 · Ctrl+h/l 搜索范围 · Ctrl+Shift+h/l 条目类型 · Esc 关闭'
       : 'Ctrl+j/k navigate · Enter select · Ctrl+o open · Ctrl+y yank citation · ' +
@@ -4711,6 +4727,14 @@ Object.assign(ZoteroVim, {
     winState._pickerYTimer   = null;
     winState._pickerScope    = scope;
     winState._pickerChoices  = choices;
+    winState._tabPicker = isTabPicker
+      ? { zh, hintBar, searching: false, prefix: '', hints: [] } : null;
+    if (isTabPicker) {
+      this._setTabPickerSearch(winState, false);
+      input.addEventListener('click', () => {
+        if (input.readOnly) this._setTabPickerSearch(winState, true);
+      });
+    }
     const itemSearch = isItemPicker
       ? { zh, mode: 0, type: 0, data: null, request: 0 } : null;
     winState._pickerItemSearch = itemSearch;
@@ -4883,6 +4907,11 @@ Object.assign(ZoteroVim, {
       this._filterItemPicker(winState, query);
       return;
     }
+    if (winState._tabPicker) {
+      winState._pickerFiltered = this._rankTabPickerItems(winState._pickerItems, query);
+      this._renderPickerResults(winState);
+      return;
+    }
 
     const raw = query.toLowerCase().trim();
 
@@ -4892,10 +4921,9 @@ Object.assign(ZoteroVim, {
       return;
     }
 
-    // Tab, collection and library-choice pickers keep the simple sequential
-    // match over the row's search text (title / kind / path).
-    if (winState._pickerChoices || winState._pickerScope === 'tabs'
-        || winState._pickerScope === 'collections') {
+    // Collection and library-choice pickers keep the simple sequential match
+    // over the row's search text (title / kind / path).
+    if (winState._pickerChoices || winState._pickerScope === 'collections') {
       winState._pickerFiltered = winState._pickerItems.filter(it => {
         let idx = 0;
         for (const c of raw) {
@@ -4928,6 +4956,30 @@ Object.assign(ZoteroVim, {
     scored.sort((a, b) => b.score - a.score);
     winState._pickerFiltered = scored.slice(0, 100).map(s => s.item);
     this._renderPickerResults(winState);
+  },
+
+  /** Prefer title phrases and words, with tab metadata as a fallback. */
+  _rankTabPickerItems(items, input) {
+    const query = this._normalizePickerSearchText(input);
+    if (!query) return items.slice(0, 100);
+
+    const terms = query.split(' ');
+    return items.map(item => {
+      const titleField = item.titleField || this._pickerSearchField(item.title);
+      const metadataFields = item.metadataFields
+        || [item.id, item.kind, item.selected ? 'selected current' : '']
+          .filter(Boolean).map(value => this._pickerSearchField(value));
+      const titleRank = this._rankPickerMatch([titleField], query, terms);
+      const phrase = terms.length > 1 && titleField.text.includes(query);
+      const prefix = titleField.text.startsWith(query);
+      const metadataRank = titleRank ? 0
+        : this._rankPickerMatch([titleField, ...metadataFields], query, terms);
+      return { item, phrase, titleRank, prefix, metadataRank };
+    }).filter(match => match.titleRank || match.metadataRank)
+      .sort((a, b) => b.phrase - a.phrase || b.titleRank - a.titleRank
+        || b.prefix - a.prefix || b.metadataRank - a.metadataRank)
+      .slice(0, 100)
+      .map(match => match.item);
   },
 
   /** Add independent mode and type controls. Both use the same path as their shortcuts. */
@@ -5289,6 +5341,7 @@ Object.assign(ZoteroVim, {
       return;
     }
 
+    if (winState._tabPicker && this._onTabPickerKeyDown(e, win, winState)) return;
     if (k === 'Escape') {
       e.preventDefault(); e.stopPropagation();
       clearTimeout(winState._pickerYTimer);
@@ -5356,6 +5409,7 @@ Object.assign(ZoteroVim, {
       e.preventDefault(); e.stopPropagation();
       clearTimeout(winState._pickerYTimer);
       winState._pickerLastKey = null;
+      if (winState._tabPicker?.prefix) this._updateTabPickerHints(winState, '');
       winState._pickerSelected = Math.min(winState._pickerSelected + 1, maxIdx);
       this._renderPickerResults(winState);
       return;
@@ -5364,23 +5418,10 @@ Object.assign(ZoteroVim, {
       e.preventDefault(); e.stopPropagation();
       clearTimeout(winState._pickerYTimer);
       winState._pickerLastKey = null;
+      if (winState._tabPicker?.prefix) this._updateTabPickerHints(winState, '');
       winState._pickerSelected = Math.max(winState._pickerSelected - 1, 0);
       this._renderPickerResults(winState);
       return;
-    }
-    if (winState._pickerScope === 'tabs' && !e.ctrlKey && !e.metaKey && !e.altKey && k.length === 1) {
-      const query = (winState._pickerInput?.value || '').trim();
-      if (!query) {
-        const idx = this._pickerIndexFromHint(k, winState._pickerFiltered.length || 0);
-        if (idx >= 0) {
-          e.preventDefault(); e.stopPropagation();
-          clearTimeout(winState._pickerYTimer);
-          winState._pickerLastKey = null;
-          winState._pickerSelected = idx;
-          this._pickerSelectItem(win, winState);
-          return;
-        }
-      }
     }
     // Local chords (kept): Ctrl+y = yank full citation; Ctrl+y Ctrl+y = citekey.
     // Ctrl+Shift+y is an additional immediate citekey alias.  A bare 'y' must
@@ -5415,6 +5456,103 @@ Object.assign(ZoteroVim, {
     e.stopPropagation();
     winState._pickerLastKey = null;
     clearTimeout(winState._pickerYTimer);
+  },
+
+  /** Tab picker: hints by default; / enters title search; gg/G ends. */
+  _onTabPickerKeyDown(e, win, winState) {
+    const { searching, prefix, hints } = winState._tabPicker;
+    const key = e.key;
+    if (e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (key === 'd' || key === 'u')) {
+      e.preventDefault(); e.stopPropagation();
+      if (prefix) this._updateTabPickerHints(winState, '');
+      this._moveTabPickerHalfPage(winState, key === 'd' ? 1 : -1);
+      return true;
+    }
+    if (key === 'Escape' && (searching || prefix || e.repeat)) {
+      e.preventDefault(); e.stopPropagation();
+      if (!e.repeat) {
+        if (searching) this._setTabPickerSearch(winState, false);
+        else this._updateTabPickerHints(winState, '');
+      }
+      return true;
+    }
+    if (searching || e.ctrlKey || e.altKey || e.metaKey
+        || (key.length !== 1 && key !== 'Backspace')) return false;
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return true;
+
+    if (key === '/') {
+      this._setTabPickerSearch(winState, true);
+    } else if (key === 'G' || (key === 'g' && prefix === 'g')) {
+      this._updateTabPickerHints(winState, '');
+      winState._pickerSelected = key === 'G' ? Math.max(0, winState._pickerFiltered.length - 1) : 0;
+      this._renderPickerResults(winState);
+    } else if (key === 'g') {
+      this._updateTabPickerHints(winState, 'g');
+    } else if (/^[a-zA-Z]$/.test(key)) {
+      const typed = this._pickerHintKey(key);
+      const label = (prefix === 'g' ? '' : prefix) + typed;
+      const index = hints.findIndex(hint => hint.label === label);
+      if (index >= 0) {
+        winState._pickerSelected = index;
+        this._pickerSelectItem(win, winState);
+      } else {
+        const partial = hints.some(hint => hint.label.startsWith(label));
+        this._updateTabPickerHints(winState, partial ? label : '');
+      }
+    } else if (prefix) {
+      this._updateTabPickerHints(winState, '');
+    }
+    return true;
+  },
+
+  _setTabPickerSearch(winState, searching) {
+    const { zh } = winState._tabPicker;
+    const input = winState._pickerInput;
+    winState._tabPicker.searching = searching;
+    input.readOnly = !searching;
+    input.placeholder = searching ? (zh ? '搜索标签页标题…' : 'Search tab titles…')
+      : (zh ? '按 / 搜索标签页标题…' : 'Press / to search tab titles…');
+    input.setAttribute('aria-label', zh ? '搜索标签页标题' : 'Search tab titles');
+    this._updateTabPickerHints(winState, '');
+    if (searching) input.focus({ preventScroll: true });
+  },
+
+  /** Mark the entered prefix in place so scrolling never changes assignments. */
+  _updateTabPickerHints(winState, prefix) {
+    const tabs = winState._tabPicker;
+    const { zh, searching, hints, hintBar } = tabs;
+    tabs.prefix = prefix;
+    for (const { label, badge } of hints) {
+      badge.hidden = searching;
+      badge.style.opacity = !label.startsWith(prefix) && prefix !== 'g' ? '0.35' : '';
+    }
+    const move = zh ? 'Ctrl+j/k 逐条 · Ctrl+d/u 半页 · Enter 选择'
+      : 'Ctrl+j/k move · Ctrl+d/u half-page · Enter select';
+    if (searching) {
+      hintBar.textContent = move + (zh ? ' · Esc 返回提示' : ' · Esc show hints');
+      return;
+    }
+    const hint = prefix ? (zh ? '已输入 ' : 'Typed ') + prefix + '…'
+      : (zh ? '输入提示字母' : 'Type a hint');
+    hintBar.textContent = hint + (zh ? ' · / 搜索 · ' : ' · / search · ') + move
+      + (zh ? ' · gg/G 首尾 · Esc 取消或关闭' : ' · gg/G first/last · Esc cancel or close');
+  },
+
+  /** Scroll by half the results viewport and move the highlighted row with it. */
+  _moveTabPickerHalfPage(winState, direction) {
+    const list = winState._pickerResults;
+    const row = list.children[winState._pickerSelected];
+    if (!winState._pickerFiltered.length || !row) return;
+    const top = list.scrollTop;
+    const bottom = Math.max(top, top + list.clientHeight - row.offsetHeight);
+    const start = Math.max(top, Math.min(row.offsetTop, bottom));
+    const delta = Math.max(1, Math.round(list.clientHeight / 2)) * direction;
+    const target = start + delta;
+    const index = Array.from(list.children).findIndex(item => item.offsetTop + item.offsetHeight > target);
+    list.scrollTop = top + delta;
+    winState._pickerSelected = index < 0 ? list.children.length - 1 : index;
+    this._renderPickerResults(winState);
   },
 
   _pickerYankCitation(win, winState) {
@@ -5464,9 +5602,16 @@ Object.assign(ZoteroVim, {
 
     const frag = doc.createDocumentFragment();
     const win  = winState._pickerWin;
-    const isTabPicker = winState._pickerScope === 'tabs';
+    const tabs = winState._tabPicker;
     const isCollectionPicker = winState._pickerScope === 'collections';
     const isItemPicker = !!winState._pickerItemSearch;
+    if (tabs) tabs.hints = [];
+    // Reserve g/G for gg and G; labels follow the configured hint case.
+    const reserve = tabs
+      ? this._pickerHintKey('G') + (this._pickerHintKey('G') === 'G' ? 'g' : 'G') : '';
+    const labels = tabs ? this._pickerHintLabelList(
+      Math.min(items.length, this._pickerHintAlphabetSize() ** 2), null, reserve
+    ) : [];
 
     items.forEach((item, i) => {
       const row = h('div');
@@ -5476,15 +5621,19 @@ Object.assign(ZoteroVim, {
         (isSel ? 'var(--zv-theme-accent, #89b4fa);background:var(--zv-theme-control, #313244);' : 'transparent;');
 
       const line1 = h('div');
-      if (isTabPicker) {
-        const hint = this._pickerHintForIndex(i);
-        const label = h('span');
-        label.style.cssText = 'color:var(--zv-theme-accent, #89b4fa);font-weight:bold;margin-right:8px;';
-        label.textContent = hint ? '[' + hint + ']' : '[' + String(i + 1) + ']';
+      if (tabs) {
+        const hintLabel = labels[i];
+        if (hintLabel) {
+          const label = h('span');
+          label.style.cssText = 'color:var(--zv-theme-accent, #89b4fa);font-weight:bold;margin-right:8px;';
+          label.textContent = '[' + hintLabel + ']';
+          label.hidden = tabs.searching;
+          tabs.hints.push({ label: hintLabel, badge: label });
+          line1.appendChild(label);
+        }
         const tabTitle = h('span');
         tabTitle.style.cssText = 'color:var(--zv-theme-text, #cdd6f4);';
         tabTitle.textContent = item.title;
-        line1.appendChild(label);
         line1.appendChild(tabTitle);
       } else if (isCollectionPicker) {
         const kind = h('span');
@@ -5524,7 +5673,7 @@ Object.assign(ZoteroVim, {
 
       const meta = h('div');
       meta.style.cssText = 'color:var(--zv-theme-muted, #6c7086);font-size:11px;margin-top:1px;padding-left:2px;';
-      meta.textContent = isCollectionPicker ? item.path : isTabPicker
+      meta.textContent = isCollectionPicker ? item.path : tabs
         ? [item.kind, item.selected ? 'selected' : ''].filter(Boolean).join(' · ')
         : isItemPicker
           ? [[item.author, item.year].filter(Boolean).join(', '), item.kind, item.parent]
@@ -5620,6 +5769,9 @@ Object.assign(ZoteroVim, {
             kind,
             selected,
             order: i + 1,
+            titleField: this._pickerSearchField(title),
+            metadataFields: [id, kind, selected ? 'selected current' : '']
+              .filter(Boolean).map(value => this._pickerSearchField(value)),
             searchStr: [title, id, kind, selected ? 'selected current' : ''].join(' ').toLowerCase(),
           };
         })
@@ -5647,6 +5799,37 @@ Object.assign(ZoteroVim, {
     } catch (e) {
       Zotero.debug('[ZoteroVim] _mainSelectTab error: ' + e);
     }
+  },
+
+  /** Use the reader's hint-case settings when loaded; standalone fallback otherwise. */
+  _pickerHintKey(key) {
+    if (typeof this._hintKey === 'function') return this._hintKey(key);
+    return String(key).toLowerCase();
+  },
+
+  _pickerHintAlphabetSize() {
+    return typeof this._hintAlphabet === 'function'
+      ? this._hintAlphabet().length : 26;
+  },
+
+  _pickerHintLabelList(count, reserved = null, excluded = '') {
+    if (typeof this._hintLabelList === 'function') {
+      return this._hintLabelList(count, reserved, excluded);
+    }
+    const alphabet = 'asdfjklghqwertyuiopzxcvbnm'.split('')
+      .filter(c => !excluded.includes(c));
+    const labels = [];
+    if (reserved !== null) {
+      labels.push(reserved);
+      const rest = alphabet.filter(c => c !== reserved.charAt(0));
+      for (let i = 0; i < count - 1; i++) labels.push(rest[i % rest.length]);
+      return labels;
+    }
+    if (count <= alphabet.length) return alphabet.slice(0, count);
+    for (let i = 0; i < count; i++) {
+      labels.push(alphabet[Math.floor(i / alphabet.length)] + alphabet[i % alphabet.length]);
+    }
+    return labels;
   },
 
   _pickerHintAlphabet() {
@@ -5702,6 +5885,7 @@ Object.assign(ZoteroVim, {
     winState._pickerLastKey  = null;
     winState._pickerScope    = null;
     winState._pickerChoices  = null;
+    winState._tabPicker      = null;
     winState._pickerCancelButton = null;
     clearTimeout(winState._pickerYTimer);
     winState._pickerYTimer = null;
