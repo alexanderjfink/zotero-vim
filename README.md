@@ -5,10 +5,14 @@
 Vim-style keybindings for the Zotero 7–10 PDF reader and note editors. Navigate,
 annotate, search and edit rich-text notes without touching the mouse.
 
-> This version is built on the modular [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus)
-> codebase by ZorroStardust, plus the zoom, configurable leader-key, library
-> count-prefix toggle and reader `y`/`yy` fallback from the original Zotero Vim.
-> Flash text selection (`V` / `C`) is ported from Zotero Vim Plus.
+This is the original **Zotero Vim** project, created by Alex Fink and migrated
+here from [Codeberg](https://codeberg.org/finktank/zotero-vim). The GitHub
+repository is now the primary home; the Codeberg repository remains as the
+update relay for existing installations. The current tree also incorporates
+the modular [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus)
+codebase by ZorroStardust, while retaining the original zoom, configurable
+leader key, library count-prefix toggle and reader `y`/`yy` fallback. Flash
+text selection (`V` / `C`) is ported from Zotero Vim Plus.
 
 ![Brief Demo Video (no audio)](BriefDemoVideo.gif)
 

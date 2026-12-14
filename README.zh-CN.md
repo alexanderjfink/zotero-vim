@@ -2,9 +2,13 @@
 
 > **语言：** [English](README.md) · [Español](README.es-ES.md) · [中文](README.zh-CN.md)
 
-> 本版本基于 [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus) 的模块化代码，
-> 并加入原 Zotero Vim 的缩放、可配置 leader 键、文献库计数前缀开关、
-> `Shift+V` 光标别名以及阅读器 `y`/`yy` 回退功能。
+这是由 Alex Fink 创建的原创 **Zotero Vim** 项目，已从
+[Codeberg](https://codeberg.org/finktank/zotero-vim) 迁移至此。GitHub 仓库现在
+是主仓库；Codeberg 仓库保留为现有安装的更新中转。当前代码还整合了
+ZorroStardust 的模块化 [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus)
+代码库，同时保留原插件的缩放、可配置 leader 键、文献库计数前缀开关、
+`Shift+V` 光标别名以及阅读器 `y`/`yy` 回退功能。Flash 文本选择（`V` / `C`）
+移植自 Zotero Vim Plus。
 
 为 Zotero 7–10 PDF 阅读器和笔记编辑器提供 Vim 风格按键绑定。
 无需鼠标即可导航、标注、搜索和编辑富文本笔记。
@@ -76,11 +80,11 @@
 
 ## 安装
 
-1. 从[最新发布页面](https://github.com/ZorroStardust/zotero-vim-plus/releases/latest)下载 `zoetero-vim-plus.xpi`（或自行构建——见下文）。
+1. 从[最新发布页面](https://github.com/alexanderjfink/zotero-vim/releases/latest)下载 `zotero-vim.xpi`（或自行构建——见下文）。
 2. 打开 Zotero。
 3. 进入 **工具 → 插件**。
 4. 点击插件窗口右上角的**齿轮图标（⚙）**。
-5. 选择**从文件安装插件…**并选中 `zoetero-vim-plus.xpi`。
+5. 选择**从文件安装插件…**并选中 `zotero-vim.xpi`。
 6. 按提示重启 Zotero。
 
 要更新，请用新的 `.xpi` 重复同样的步骤。Zotero 会自动替换旧版本。
@@ -90,21 +94,21 @@
 ## 从源码构建
 
 ```bash
-git clone https://github.com/ZorroStardust/zotero-vim-plus.git
-cd zotero-vim-plus
+git clone https://github.com/alexanderjfink/zotero-vim.git
+cd zotero-vim
 ./build.sh
 ```
 
-`build.sh` 将插件源码打包为 `zoetero-vim-plus.xpi`。无需构建工具或包管理器——
+`build.sh` 将插件源码打包为 `zotero-vim.xpi`。无需构建工具或包管理器——
 只需要 `zip`（macOS 和大多数 Linux 发行版默认自带）。如果 `node` 可用，
 该脚本还会检查 JS 语法、插件清单、按键绑定表同步，并运行回归检查。
 Node.js 不是插件运行时依赖。
 
 ```
-zotero-vim-plus/
-├── manifest.json          插件清单（ID、版本、Zotero 版本范围）
+zotero-vim/
+├── manifest.json          插件清单（ID、版本、更新地址）
 ├── bootstrap.js           生命周期钩子（启动/关闭/窗口事件）
-├── build.sh               构建 zoetero-vim-plus.xpi（含完整性检查）
+├── build.sh               构建 zotero-vim.xpi（含完整性检查）
 ├── content/
 │   ├── zoteroVim.js       核心：模式、按键处理、动作分发器
 │   ├── zoteroVimReader.js 阅读器侧方法（目录、可视/光标、标注）

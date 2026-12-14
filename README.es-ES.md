@@ -2,9 +2,15 @@
 
 > **Idiomas:** [English](README.md) · [Español](README.es-ES.md) · [中文](README.zh-CN.md)
 
-> Esta versión se basa en el código modular de [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus)
-> más las funciones de zoom, tecla leader, prefijo de recuento en la biblioteca,
-> alias de cursor `Shift+V` y respaldo `y`/`yy` del Zotero Vim original.
+Este es el proyecto original **Zotero Vim**, creado por Alex Fink y migrado
+aquí desde [Codeberg](https://codeberg.org/finktank/zotero-vim). El repositorio
+de GitHub es ahora el hogar principal; el de Codeberg queda como relevo de
+actualizaciones para las instalaciones existentes. El árbol actual también
+incorpora la base modular de [Zotero Vim Plus](https://github.com/ZorroStardust/zotero-vim-plus)
+de ZorroStardust, conservando el zoom, la tecla leader configurable, el prefijo
+de recuento en la biblioteca, el alias de cursor `Shift+V` y el respaldo
+`y`/`yy` del plugin original. La selección de texto Flash (`V` / `C`) está
+portada de Zotero Vim Plus.
 
 Atajos de teclado al estilo Vim para el lector de PDF y los editores de notas de
 Zotero 7–10. Navega, anota, busca y edita notas con formato sin usar el ratón.
@@ -58,11 +64,11 @@ Programado con emoción por Claude Sonnet 4.5.
 
 ## Instalación
 
-1. Descarga `zoetero-vim-plus.xpi` desde el [último lanzamiento](https://github.com/ZorroStardust/zotero-vim-plus/releases/latest) (o compílalo tú mismo — ver más abajo).
+1. Descarga `zotero-vim.xpi` desde el [último lanzamiento](https://github.com/alexanderjfink/zotero-vim/releases/latest) (o compílalo tú mismo — ver más abajo).
 2. Abre Zotero.
 3. Ve a **Herramientas → Plugins**.
 4. Haz clic en el **icono de engranaje (⚙)** en la esquina superior derecha de la ventana de Plugins.
-5. Elige **Instalar plugin desde archivo…** y selecciona `zoetero-vim-plus.xpi`.
+5. Elige **Instalar plugin desde archivo…** y selecciona `zotero-vim.xpi`.
 6. Reinicia Zotero cuando se te solicite.
 
 Para actualizar, repite los mismos pasos con el nuevo `.xpi`. Zotero reemplazará la versión antigua automáticamente.
@@ -72,12 +78,12 @@ Para actualizar, repite los mismos pasos con el nuevo `.xpi`. Zotero reemplazar�
 ## Compilación desde el código fuente
 
 ```bash
-git clone https://github.com/ZorroStardust/zotero-vim-plus.git
-cd zotero-vim-plus
+git clone https://github.com/alexanderjfink/zotero-vim.git
+cd zotero-vim
 ./build.sh
 ```
 
-`build.sh` comprime el código fuente del plugin en `zoetero-vim-plus.xpi`. No se
+`build.sh` comprime el código fuente del plugin en `zotero-vim.xpi`. No se
 necesitan herramientas de compilación ni gestores de paquetes — solo `zip`
 (disponible por defecto en macOS y la mayoría de distribuciones Linux). Si
 `node` está disponible, el script también verifica la sintaxis JS, el manifiesto,
@@ -85,10 +91,10 @@ la sincronización de atajos y las pruebas de regresión. Node.js no es necesari
 para ejecutar el plugin.
 
 ```
-zotero-vim-plus/
-├── manifest.json          Manifest del plugin (ID, versión, rango de versión de Zotero)
+zotero-vim/
+├── manifest.json          Manifest del plugin (ID, versión, URL de actualizaciones)
 ├── bootstrap.js           Controles de ciclo de vida (inicio/apagado/eventos de ventana)
-├── build.sh               Compila zoetero-vim-plus.xpi (más comprobaciones de cordura)
+├── build.sh               Compila zotero-vim.xpi (más comprobaciones de cordura)
 ├── content/
 │   ├── zoteroVim.js       Núcleo: modos, manejo de teclas, despachador de acciones
 │   ├── zoteroVimReader.js Métodos del lector (esquema, visual/cursor, anotaciones)
