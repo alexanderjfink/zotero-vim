@@ -85,12 +85,12 @@ annotate, search and edit rich-text notes without touching the mouse.
 
 ## Installation
 
-1. Download `zoetero-vim-plus.xpi` from the [latest release](https://github.com/ZorroStardust/zotero-vim-plus/releases/latest) (or build it yourself —
-   see below).
+1. Download `zotero-vim.xpi` from the [latest release](https://github.com/alexanderjfink/zotero-vim/releases/latest)
+   (or build it yourself — see below).
 2. Open Zotero.
 3. Go to **Tools → Plugins**.
 4. Click the **gear icon (⚙)** in the top-right of the Plugins window.
-5. Choose **Install Plugin From File…** and select `zoetero-vim-plus.xpi`.
+5. Choose **Install Plugin From File…** and select `zotero-vim.xpi`.
 6. Restart Zotero when prompted.
 
 To update, repeat the same steps with the new `.xpi`. Zotero will replace the
@@ -101,12 +101,12 @@ old version automatically.
 ## Building from source
 
 ```bash
-git clone https://github.com/ZorroStardust/zotero-vim-plus.git
-cd zotero-vim-plus
+git clone https://github.com/alexanderjfink/zotero-vim.git
+cd zotero-vim
 ./build.sh
 ```
 
-`build.sh` zips the plugin source into `zoetero-vim-plus.xpi`. No build tools or
+`build.sh` zips the plugin source into `zotero-vim.xpi`. No build tools or
 package managers are required — only `zip` (available by default on macOS and
 most Linux distributions).
 
@@ -120,10 +120,10 @@ Both scripts run JS syntax, manifest, keybinding-table sync and regression
 checks when `node` is available. Node.js is not a plugin runtime dependency.
 
 ```
-zotero-vim-plus/
-├── manifest.json          Plugin manifest (ID, version, Zotero version range)
+zotero-vim/
+├── manifest.json          Plugin manifest (ID, version, update URL)
 ├── bootstrap.js           Lifecycle hooks (startup/shutdown/window events)
-├── build.sh               Builds zoetero-vim-plus.xpi (plus sanity checks)
+├── build.sh               Builds zotero-vim.xpi (plus sanity checks)
 ├── content/
 │   ├── zoteroVim.js       Core: modes, key handling, action dispatcher
 │   ├── zoteroVimReader.js Reader-side methods (outline, visual/cursor, annotations)
