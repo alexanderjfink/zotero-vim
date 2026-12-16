@@ -1155,8 +1155,15 @@ async function checkPdfAnnotationSelection() {
   };
   context.Zotero.Items = { get: () => ({ id: 11, libraryID: 2 }) };
   context.Zotero.Item = function () {
-    this.saveTx = async () => { saved.push(this); };
+    this.saveTx = async () => {
+      saved.push(this);
+      // PDF.js can re-render its text layer while the annotation is saved;
+      // the old ordered visual selection then becomes stale.
+      state._orderedVisual = null;
+    };
   };
+  const oldSetTimeout = context.setTimeout;
+  context.setTimeout = fn => { fn(); return 1; };
   try {
     const a = { node: left, offset: 0 }, b = { node: next, offset: next.length };
     assert(z._applyReaderVisualSelection(state, f.pdfWin, a, b));
@@ -1178,6 +1185,7 @@ async function checkPdfAnnotationSelection() {
     state.mode = 'visual';
     z._applyReaderVisualSelection(state, f.pdfWin, a, b);
     await z._createAnnotationFromSelection({ itemID: 11 }, state, f.pdfWin, 'highlight', 'yellow');
+    assert.equal(state.mode, 'normal', 'creating an annotation still leaves Visual mode after a re-render');
     assert.equal(saved[0].annotationText, copied);
     assert.deepEqual(JSON.parse(saved[0].annotationPosition), {
       pageIndex: 0, rects: [[40, 690, 295, 700], [40, 676, 295, 686]],
@@ -1205,6 +1213,7 @@ async function checkPdfAnnotationSelection() {
     assert.equal(saved.length, 3, 'refuse a three-page range without discarding its text');
     assert(z._readerSelectedText(state, f.pdfWin).includes('Third page'));
   } finally {
+    context.setTimeout = oldSetTimeout;
     context.Components.classes = oldClasses;
     context.Zotero.Items = oldItems;
     context.Zotero.Item = oldItem;

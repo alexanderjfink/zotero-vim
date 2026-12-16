@@ -5236,7 +5236,7 @@ Object.assign(ZoteroVim, {
       }
       setTimeout(() => {
         if (pdfWin && state.activePdfWin && state.activePdfWin !== pdfWin) return;
-        this._setMode(state, 'normal');
+        if (state.mode === 'visual' || state.mode === 'cursor') this._setMode(state, 'normal');
         try { (pdfWin || state.pdfWin)?.focus(); } catch (_) {}
         this._selectAnnotationQuietly(reader, item.key);
       }, 100);
@@ -5497,7 +5497,9 @@ Object.assign(ZoteroVim, {
       state.lastAnnotationKey = annotItem.key;
       // Created here: pressing `i` must not re-centre the PDF on it.
       state._freshAnnotationKey = annotItem.key;
-      if (ordered && this._orderedReaderVisual(state, pdfWin) !== ordered) return;
+      // The annotation exists now. Do not bail out if PDF.js re-rendered the
+      // text layer while saveTx ran (that makes the old ordered selection
+      // stale); the mode still has to return to Normal.
       this._clearOrderedReaderVisual(state, pdfWin);
       this._showStatus(state, '✓ annotated', 1200);
       try { pdfWin.getSelection()?.removeAllRanges(); } catch (_) {}
@@ -5506,8 +5508,8 @@ Object.assign(ZoteroVim, {
         return;
       }
       setTimeout(() => {
-        if (state._orderedVisual || (state.activePdfWin && state.activePdfWin !== pdfWin)) return;
-        this._setMode(state, 'normal');
+        if (state.activePdfWin && state.activePdfWin !== pdfWin) return;
+        if (state.mode === 'visual' || state.mode === 'cursor') this._setMode(state, 'normal');
         try { pdfWin.focus(); } catch (_) {}
         this._selectAnnotationQuietly(reader, annotItem.key);
       }, 100);
