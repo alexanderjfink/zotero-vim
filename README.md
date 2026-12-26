@@ -2,7 +2,7 @@
 
 > **Languages:** [English](README.md) · [Español](README.es-ES.md) · [中文](README.zh-CN.md)
 
-Vim-style keybindings for the Zotero 7–10 PDF reader and note editors. Navigate,
+Vim-style keybindings for the Zotero 7–11 PDF reader and note editors. Navigate,
 annotate, search and edit rich-text notes without touching the mouse.
 
 This is the original **Zotero Vim** project, created by Alex Fink and migrated
@@ -82,7 +82,7 @@ text selection (`V` / `C`) is ported from Zotero Vim Plus.
 
 ## Requirements
 
-- Zotero 7–10 (the plugin uses the Zotero 7+ bootstrap API)
+- Zotero 7–11 (the plugin uses the Zotero 7+ bootstrap API)
 - macOS, Linux, or Windows
 
 ---

@@ -10,7 +10,7 @@ ZorroStardust 的模块化 [Zotero Vim Plus](https://github.com/ZorroStardust/zo
 `Shift+V` 光标别名以及阅读器 `y`/`yy` 回退功能。Flash 文本选择（`V` / `C`）
 移植自 Zotero Vim Plus。
 
-为 Zotero 7–10 PDF 阅读器和笔记编辑器提供 Vim 风格按键绑定。
+为 Zotero 7–11 PDF 阅读器和笔记编辑器提供 Vim 风格按键绑定。
 无需鼠标即可导航、标注、搜索和编辑富文本笔记。
 
 由 Claude Sonnet 4.5 以 vibe coding 方式编写。
@@ -73,7 +73,7 @@ ZorroStardust 的模块化 [Zotero Vim Plus](https://github.com/ZorroStardust/zo
 
 ## 系统要求
 
-- Zotero 7–10（插件使用 Zotero 7+ 的 bootstrap API）
+- Zotero 7–11（插件使用 Zotero 7+ 的 bootstrap API）
 - macOS、Linux 或 Windows
 
 ---

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Vim Mode",
-  "version": "2.1.8",
+  "version": "2.1.9",
   "description": "Vim-like keybindings for the Zotero PDF reader and note editors. Navigate, annotate, search and edit rich-text notes with keyboard shortcuts inspired by Vim.",
   "author": "Alex Fink",
   "homepage_url": "https://github.com/alexanderjfink/zotero-vim",
@@ -20,7 +20,7 @@
       "id": "zotero-vim@zotero-vim",
       "update_url": "https://raw.githubusercontent.com/alexanderjfink/zotero-vim-updates/main/updates.json",
       "strict_min_version": "7.999",
-      "strict_max_version": "10.*"
+      "strict_max_version": "11.*"
     }
   }
 }

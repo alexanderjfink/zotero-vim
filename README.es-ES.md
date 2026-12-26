@@ -13,7 +13,7 @@ de recuento en la biblioteca, el alias de cursor `Shift+V` y el respaldo
 portada de Zotero Vim Plus.
 
 Atajos de teclado al estilo Vim para el lector de PDF y los editores de notas de
-Zotero 7–10. Navega, anota, busca y edita notas con formato sin usar el ratón.
+Zotero 7–11. Navega, anota, busca y edita notas con formato sin usar el ratón.
 
 Programado con emoción por Claude Sonnet 4.5.
 
@@ -57,7 +57,7 @@ Programado con emoción por Claude Sonnet 4.5.
 
 ## Requisitos
 
-- Zotero 7–10 (el plugin utiliza la API de arranque de Zotero 7+).
+- Zotero 7–11 (el plugin utiliza la API de arranque de Zotero 7+).
 - macOS, Linux o Windows.
 
 ---
